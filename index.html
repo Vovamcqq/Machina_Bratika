@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Новая машина братика</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 600px;
+            width: 100%;
+            padding: 40px;
+            text-align: center;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .predict-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 20px 50px;
+            font-size: 20px;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+            margin-bottom: 30px;
+            font-weight: bold;
+        }
+
+        .predict-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(102, 126, 234, 0.5);
+        }
+
+        .predict-btn:active {
+            transform: translateY(-1px);
+        }
+
+        .predict-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .car-result {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .car-result.show {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .car-image {
+            width: 100%;
+            max-width: 500px;
+            height: 300px;
+            object-fit: cover;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .car-info {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 25px;
+            margin-top: 20px;
+        }
+
+        .car-brand {
+            font-size: 32px;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .car-model {
+            font-size: 24px;
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .car-details {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .detail-item {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        .detail-label {
+            font-size: 12px;
+            color: #999;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+
+        .detail-value {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .price-tag {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 24px;
+            font-weight: bold;
+            margin-top: 20px;
+            display: inline-block;
+        }
+
+        .loading {
+            display: none;
+            font-size: 48px;
+            margin: 30px 0;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .spinner {
+            animation: spin 1s linear infinite;
+        }
+
+        .fun-fact {
+            margin-top: 20px;
+            padding: 15px;
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            border-radius: 5px;
+            text-align: left;
+            font-size: 14px;
+            color: #856404;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚗 Предсказатель машин</h1>
+        <p class="subtitle">Какую следующую машину купит братик?</p>
+        
+        <button class="predict-btn" onclick="predictCar()">
+            🔮 Предсказать новую машину
+        </button>
+
+        <div class="loading" id="loading">
+            <div class="spinner">🎲</div>
+            <p>Анализирую предпочтения...</p>
+        </div>
+
+        <div class="car-result" id="carResult">
+            <img class="car-image" id="carImage" src="" alt="Car">
+            
+            <div class="car-info">
+                <div class="car-brand" id="carBrand"></div>
+                <div class="car-model" id="carModel"></div>
+                
+                <div class="car-details">
+                    <div class="detail-item">
+                        <div class="detail-label">Тип</div>
+                        <div class="detail-value" id="carType"></div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">Год</div>
+                        <div class="detail-value" id="carYear"></div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">Пробег</div>
+                        <div class="detail-value" id="carMileage"></div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">КПП</div>
+                        <div class="detail-value" id="carTransmission"></div>
+                    </div>
+                </div>
+
+                <div class="price-tag" id="carPrice"></div>
+
+                <div class="fun-fact" id="funFact"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // База данных машин (нормальные + развалюхи)
+        const carsDatabase = [
+            {
+                brand: "Toyota",
+                model: "Camry",
+                year: 2018,
+                type: "Седан",
+                price: "$18,000",
+                mileage: "85,000 км",
+                transmission: "Автомат",
+                image: "https://images.unsplash.com/photo-1621007949307-1f4429f28b2b?w=500",
+                fact: "Надёжная как швейцарские часы! Брат оценит."
+            },
+            {
+                brand: "Honda",
+                model: "Civic",
+                year: 2019,
+                type: "Хэтчбек",
+                price: "$16,500",
+                mileage: "62,000 км",
+                transmission: "Механика",
+                image: "https://images.unsplash.com/photo-1605515298946-d062f2e9da53?w=500",
+                fact: "Спортивный характер по доступной цене!"
+            },
+            {
+                brand: "Mazda",
+                model: "CX-5",
+                year: 2017,
+                type: "Кроссовер",
+                price: "$19,000",
+                mileage: "95,000 км",
+                transmission: "Автомат",
+                image: "https://images.unsplash.com/photo-1552519507-cf0d5a6e5d0d?w=500",
+                fact: "Идеальный кроссовер для города и бездорожья!"
+            },
+            {
+                brand: "Hyundai",
+                model: "Elantra",
+                year: 2020,
+                type: "Седан",
+                price: "$15,000",
+                mileage: "45,000 км",
+                transmission: "Автомат",
+                image: "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?w=500",
+                fact: "Свежий год выпуска и маленький пробег!"
+            },
+            {
+                brand: "Nissan",
+                model: "Altima",
+                year: 2018,
+                type: "Седан",
+                price: "$14,500",
+                mileage: "78,000 км",
+                transmission: "Вариатор",
+                image: "https://images.unsplash.com/photo-1551830820-330a71b99659?w=500",
+                fact: "Просторный салон и экономичный расход!"
+            },
+            {
+                brand: "Kia",
+                model: "Sportage",
+                year: 2019,
+                type: "Кроссовер",
+                price: "$17,500",
+                mileage: "68,000 км",
+                transmission: "Автомат",
+                image: "https://images.unsplash.com/photo-1571127255959-2e3fb8936513?w=500",
+                fact: "Стильный дизайн и отличная проходимость!"
+            },
+            {
+                brand: "Volkswagen",
+                model: "Golf",
+                year: 2017,
+                type: "Хэтчбек",
+                price: "$13,000",
+                mileage: "92,000 км",
+                transmission: "Робот",
+                image: "https://images.unsplash.com/photo-1471444928139-48c5bf5163d8?w=500",
+                fact: "Немецкое качество по разумной цене!"
+            },
+            {
+                brand: "Ford",
+                model: "Focus",
+                year: 2018,
+                type: "Седан",
+                price: "$12,500",
+                mileage: "88,000 км",
+                transmission: "Автомат",
+                image: "https://images.unsplash.com/photo-1551830820-330a71b99659?w=500",
+                fact: "Отличная управляемость и комфорт!"
+            },
+            {
+                brand: "Subaru",
+                model: "Impreza",
+                year: 2019,
+                type: "Универсал",
+                price: "$16,000",
+                mileage: "55,000 км",
+                transmission: "Вариатор",
+                image: "https://images.unsplash.com/photo-1568844293986-8d0400bd4745?w=500",
+                fact: "Полный привод для любых дорог!"
+            },
+            {
+                brand: "Chevrolet",
+                model: "Cruze",
+                year: 2017,
+                type: "Седан",
+                price: "$11,000",
+                mileage: "105,000 км",
+                transmission: "Автомат",
+                image: "https://images.unsplash.com/photo-1551830820-330a71b99659?w=500",
+                fact: "Самый бюджетный вариант с хорошим оснащением!"
+            },
+            {
+                brand: "BMW",
+                model: "3 Series",
+                year: 2015,
+                type: "Седан",
+                price: "$20,000",
+                mileage: "120,000 км",
+                transmission: "Автомат",
+                image: "https://images.unsplash.com/photo-1555215695-3004980adade?w=500",
+                fact: "Премиум класс! Брат хочет выделиться?"
+            },
+            {
+                brand: "Mercedes",
+                model: "C-Class",
+                year: 2016,
+                type: "Седан",
+                price: "$22,000",
+                mileage: "110,000 км",
+                transmission: "Автомат",
+                image: "https://images.unsplash.com/photo-1618843479313-40f8afb4b4d8?w=500",
+                fact: "Немецкая роскошь и комфорт!"
+            },
+            // РАЗВАЛЮХИ
+            {
+                brand: "Lada",
+                model: "2107",
+                year: 1998,
+                type: "Седан",
+                price: "$800",
+                mileage: "450,000 км",
+                transmission: "Механика",
+                image: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/37/VAZ-2107.jpg/640px-VAZ-2107.jpg",
+                fact: "Легендарная семёрка! Заводится с толкача, едет на дровах!"
+            },
+            {
+                brand: "Lada",
+                model: "2106",
+                year: 1995,
+                type: "Седан",
+                price: "$600",
+                mileage: "520,000 км",
+                transmission: "Механика",
+                image: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5c/VAZ-2106.jpg/640px-VAZ-2106.jpg",
+                fact: "Шестёрка - классика! Двери закрываются с третьего раза."
+            },
+            {
+                brand: "ZAZ",
+                model: "968М",
+                year: 1992,
+                type: "Купе",
+                price: "$400",
+                mileage: "380,000 км",
+                transmission: "Механика",
+                image: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a8/ZAZ-968M.jpg/640px-ZAZ-968M.jpg",
+                fact: "Запорожец! Двигатель сзади, шум как у самолёта!"
+            },
+            {
+                brand: "Moskvich",
+                model: "412",
+                year: 1989,
+                type: "Седан",
+                price: "$500",
+                mileage: "600,000 км",
+                transmission: "Механика",
+                image: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2e/Moskvich_412.jpg/640px-Moskvich_412.jpg",
+                fact: "Москвич! Не машина, а конструктор для взрослых."
+            },
+            {
+                brand: "Lada",
+                model: "Niva",
+                year: 2001,
+                type: "Внедорожник",
+                price: "$2,500",
+                mileage: "280,000 км",
+                transmission: "Механика",
+                image: "https://images.unsplash.com/photo-1568844293986-8d0400bd4745?w=500",
+                fact: "Нива! Где застрял - там и дом родной."
+            },
+            {
+                brand: "Volga",
+                model: "3110",
+                year: 2003,
+                type: "Седан",
+                price: "$1,200",
+                mileage: "350,000 км",
+                transmission: "Механика",
+                image: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/GAZ-3110.jpg/640px-GAZ-3110.jpg",
+                fact: "Волга - машина для настоящих мужчин! Расход как у танка."
+            },
+            {
+                brand: "Lada",
+                model: "Kalina",
+                year: 2008,
+                type: "Хэтчбек",
+                price: "$3,000",
+                mileage: "220,000 км",
+                transmission: "Механика",
+                image: "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?w=500",
+                fact: "Калина! Кондиционер? Не, не слышали."
+            },
+            {
+                brand: "Daewoo",
+                model: "Matiz",
+                year: 2005,
+                type: "Хэтчбек",
+                price: "$1,500",
+                mileage: "195,000 км",
+                transmission: "Автомат",
+                image: "https://images.unsplash.com/photo-1551830820-330a71b99659?w=500",
+                fact: "Матиз - маленький, но удаленький! Вмещает 5 человек и козу."
+            },
+            {
+                brand: "Lada",
+                model: "Priora",
+                year: 2010,
+                type: "Седан",
+                price: "$4,000",
+                mileage: "180,000 км",
+                transmission: "Механика",
+                image: "https://images.unsplash.com/photo-1551830820-330a71b99659?w=500",
+                fact: "Приора - тачка для пацанов! Тонировка в круг обязательна."
+            },
+            {
+                brand: "UAZ",
+                model: "469",
+                year: 1997,
+                type: "Внедорожник",
+                price: "$2,000",
+                mileage: "420,000 км",
+                transmission: "Механика",
+                image: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8a/UAZ-469.jpg/640px-UAZ-469.jpg",
+                fact: "Уазик! Где другие дороги заканчиваются - у него начинается!"
+            },
+            {
+                brand: "Lada",
+                model: "Vesta",
+                year: 2016,
+                type: "Седан",
+                price: "$7,000",
+                mileage: "145,000 км",
+                transmission: "Механика",
+                image: "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?w=500",
+                fact: "Веста - почти иномарка! Почти..."
+            },
+            {
+                brand: "Opel",
+                model: "Vectra B",
+                year: 1999,
+                type: "Седан",
+                price: "$1,800",
+                mileage: "310,000 км",
+                transmission: "Автомат",
+                image: "https://images.unsplash.com/photo-1551830820-330a71b99659?w=500",
+                fact: "Опель Вектра - немецкое качество... когда-то."
+            }
+        ];
+
+        function predictCar() {
+            const btn = document.querySelector('.predict-btn');
+            const loading = document.getElementById('loading');
+            const result = document.getElementById('carResult');
+            
+            // Скрываем результат и показываем загрузку
+            result.classList.remove('show');
+            btn.disabled = true;
+            loading.classList.add('show');
+            
+            // Имитация "анализа" (1.5 секунды)
+            setTimeout(() => {
+                // Выбираем случайную машину
+                const randomIndex = Math.floor(Math.random() * carsDatabase.length);
+                const car = carsDatabase[randomIndex];
+                
+                // Заполняем данные
+                document.getElementById('carImage').src = car.image;
+                document.getElementById('carBrand').textContent = car.brand;
+                document.getElementById('carModel').textContent = car.model;
+                document.getElementById('carType').textContent = car.type;
+                document.getElementById('carYear').textContent = car.year;
+                document.getElementById('carMileage').textContent = car.mileage;
+                document.getElementById('carTransmission').textContent = car.transmission;
+                document.getElementById('carPrice').textContent = car.price;
+                document.getElementById('funFact').textContent = `💡 ${car.fact}`;
+                
+                // Показываем результат
+                loading.classList.remove('show');
+                result.classList.add('show');
+                btn.disabled = false;
+                
+            }, 1500);
+        }
+
+        // Добавляем эффект конфетти при предсказании
+        document.addEventListener('DOMContentLoaded', () => {
+            console.log('🚗 Предсказатель машин готов к работе!');
+        });
+    </script>
+</body>
+</html>
